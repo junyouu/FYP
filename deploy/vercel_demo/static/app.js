@@ -332,7 +332,7 @@ function gauge(r) {
     h("div", { class: "gauge-scale" }, h("span", { text: "0 · fake" }), h("span", { text: "0.5" }), h("span", { text: "real · 1" })),
     h("div", { class: "gauge-legend" },
       h("span", {}, h("span", { class: "swatch", style: { background: "var(--critical)" } }), `False ≤ ${fmt(t.lo)}`),
-      h("span", {}, h("span", { class: "swatch", style: { background: "var(--warning)" } }), "Uncertain"),
+      r.verdict === "Uncertain" ? h("span", {}, h("span", { class: "swatch", style: { background: "var(--warning)" } }), "Uncertain") : null,
       h("span", {}, h("span", { class: "swatch", style: { background: "var(--good)" } }), `True ≥ ${fmt(t.hi)}`)),
     h("div", { class: "gauge-mode", text: t.classifierOnly ? "No relevant evidence was found, so the classifier decided alone (wider thresholds)."
       : "Score combines the classifier and the evidence." }));
@@ -405,7 +405,7 @@ function breakdownCard(r) {
       : `True ≥ ${fmt(t.hi)} · False ≤ ${fmt(t.lo)}` }));
   const formula = t.classifierOnly
     ? h("p", { class: "formula" }, "No relevant evidence was found, so the classifier decides alone: ",
-        h("b", { text: `True if P ≥ ${fmt(t.hi)}, False if P ≤ ${fmt(t.lo)}` }), ", otherwise Uncertain.")
+        h("b", { text: `True if P ≥ ${fmt(t.hi)}, False if P ≤ ${fmt(t.lo)}` }), ".")
     : h("p", { class: "formula" }, h("b", { text: `Final = ${fmt(sys.w1)} × P + ${fmt(sys.w2)} × E.` }),
         " P is the classifier's probability that the article is real; E is the evidence score, where 0.5 means neutral, above supports and below refutes.");
   const notes = (f.notes || []).length ? h("div", { class: "notes" },
@@ -583,7 +583,7 @@ function renderStats(st) {
   const v = st.verdicts;
   const tiles = h("div", { class: "tiles" },
     tile("checks", "Checks run", st.total_checks.toLocaleString(),
-      st.total_checks ? `${v.True} True · ${v.False} False · ${v.Uncertain} Uncertain` : "none yet"),
+      st.total_checks ? `${v.True} True · ${v.False} False` + (v.Uncertain ? ` · ${v.Uncertain} Uncertain` : "") : "none yet"),
     tile("clock", "Average time per check", st.avg_seconds === null ? "–" : `${st.avg_seconds} s`, "language detection to verdict"),
     tile("layers", "Average evidence passages", st.avg_evidence === null ? "–" : String(st.avg_evidence), "per article"),
     tile("slash", "Inputs rejected", String(st.rejected), st.errors ? `${plural(st.errors, "failed check")}` : "too short, too long or empty"));
@@ -598,8 +598,11 @@ function renderStats(st) {
 }
 
 // ---- chart: verdicts by language (horizontal stacked bars, status colours with icon + label)
-const VERDICT_ORDER = ["True", "False", "Uncertain"];
+const ALL_VERDICTS = ["True", "False", "Uncertain"];
+let VERDICT_ORDER = ALL_VERDICTS;
 function verdictChartCard(st) {
+  // Uncertain is shown only if some check actually returned it
+  VERDICT_ORDER = ALL_VERDICTS.filter((k) => k !== "Uncertain" || Object.values(st.by_language).some((d) => d[k]));
   const langs = Object.keys(st.by_language).sort((a, b) => (a === "en" ? -1 : b === "en" ? 1 : a.localeCompare(b)));
   const body = h("div", {});
   let asTable = false;
