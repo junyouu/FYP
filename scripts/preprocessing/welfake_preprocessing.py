@@ -34,10 +34,6 @@ print(f"Initial shape: {df.shape}")
 # ============================================================
 # Label remap
 # ============================================================
-# Verified by inspection (see PROGRESS.md): in raw WELFake, label 1 = FAKE
-# and 0 = REAL. "(Reuters)" appears in 21,266 label-0 articles vs 16 label-1;
-# label-1 is dominated by sensational headlines ("BREAKING", "[Video]").
-# Remap to the project convention: 1 = real, 0 = fake.
 df["label"] = 1 - df["label"]
 print(f"Label remapped to 1=real/0=fake: {df['label'].value_counts().to_dict()}")
 
